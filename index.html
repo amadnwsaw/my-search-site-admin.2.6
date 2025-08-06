@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>NovaSeek 後台管理</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700&family=Roboto&display=swap" rel="stylesheet" />
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+  body {
+    margin: 0; padding: 20px;
+    font-family: 'Roboto', sans-serif;
+    background: #0a0a1a;
+    color: #eee;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  header {
+    width: 100%; max-width: 960px;
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 20px;
+  }
+  .logo {
+    font-family: 'Orbitron', sans-serif;
+    font-weight: 700;
+    font-size: 2.4rem;
+    background: linear-gradient(90deg, #a178ff, #70c3ff);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    user-select: none;
+    letter-spacing: 0.08em;
+  }
+  /* 改成橫向長條按鈕 */
+  #authButton {
+    width: 90px;
+    height: 44px;
+    border-radius: 22px;
+    background: #512ecc;
+    border: none;
+    cursor: pointer;
+    font-weight: 700;
+    font-size: 1.2rem;
+    color: #fff;
+    user-select: none;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    box-shadow: 0 0 8px #7050ffaa;
+    transition: background 0.3s, box-shadow 0.3s;
+  }
+  #authButton:hover {
+    background: #7050ff;
+    box-shadow: 0 0 12px #a178ffcc;
+  }
+  #authPopup {
+    position: absolute;
+    top: 70px; right: 20px;
+    background: rgba(18, 18, 38, 0.95);
+    border-radius: 14px;
+    padding: 20px 24px;
+    width: 320px;
+    box-shadow: 0 8px 24px rgba(50,50,90,0.9);
+    display: none;
+    flex-direction: column;
+    gap: 12px;
+    z-index: 1100;
+    color: #ddd;
+  }
+  #authPopup.active {
+    display: flex;
+    animation: fadeInScale 0.3s ease forwards;
+  }
+  @keyframes fadeInScale {
+    0% {opacity: 0; transform: scale(0.85);}
+    100% {opacity: 1; transform: scale(1);}
+  }
+  #authPopup input, #authPopup button {
+    font-size: 1rem;
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: none;
+    outline: none;
+    width: 100%;
+    background: #1c1c40;
+    color: #eee;
+    box-shadow: inset 0 0 6px #7050ff66;
+    transition: box-shadow 0.3s;
+  }
+  #authPopup input:focus {
+    box-shadow: inset 0 0 8px #a178ffcc;
+  }
+  #authPopup button {
+    background: #7050ff;
+    cursor: pointer;
+    font-weight: 700;
+    box-shadow: 0 0 10px #7050ffcc;
+    transition: background 0.3s, box-shadow 0.3s;
+    user-select: none;
+  }
+  #authPopup button:hover {
+    background: #512ecc;
+    box-shadow: 0 0 14px #7050ffee;
+  }
+  #authPopup small {
+    color: #8888aa;
+    font-size: 0.82rem;
+    text-align: center;
+  }
+
+  .container {
+    max-width: 960px;
+    width: 100%;
+    display: flex;
+    gap: 16px;
+  }
+  .left-panel, .right-panel {
+    background: #1a1a3a;
+    border-radius: 14px;
+    padding: 16px;
+    box-shadow: 0 0 12px #7050ffaa;
+    display: flex;
+    flex-direction: column;
+  }
+  .left-panel {
+    flex: 2;
+    gap: 16px;
+  }
+  .right-panel {
+    flex: 1;
+    gap: 16px;
+  }
+
+  /* 搜尋區 */
+  .search-box {
+    display: flex;
+    gap: 12px;
+  }
+  .search-box input[type="text"] {
+    flex: 1;
+    padding: 12px 16px;
+    border-radius: 14px;
+    border: none;
+    font-size: 1rem;
+    outline: none;
+    background: #222244;
+    color: #eee;
+    box-shadow: inset 0 0 8px #7050ff99;
+  }
+  .search-box button {
+    background: #7050ff;
+    border: none;
+    padding: 0 16px;
+    border-radius: 14px;
+    color: white;
+    font-weight: 700;
+    cursor: pointer;
+    user-select: none;
+    transition: background 0.3s;
+  }
+  .search-box button:hover {
+    background: #512ecc;
+  }
+
+  /* 結果區 */
+  #results {
+    flex: 1;
+    display: grid;
+    grid-template-columns: repeat(auto-fill,minmax(220px,1fr));
+    gap: 14px;
+    overflow-y: auto;
+    max-height: 460px;
+    padding-right: 4px;
+  }
+  .item {
+    background: #2a2a5a;
+    border-radius: 12px;
+    padding: 12px;
+    box-shadow: 0 0 8px #7050ff88;
+    color: #eee;
+    display: flex;
+    flex-direction: column;
+  }
+  .item h3 {
+    margin: 0 0 6px 0;
+    font-weight: 700;
+    font-size: 1.1rem;
+  }
+  .item p {
+    margin: 0 0 4px 0;
+    font-size: 0.9rem;
+    color: #ccc;
+  }
+  .item small {
+    color: #888;
+  }
+
+  /* 單筆輸入區 */
+  .input-section {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .input-section input, .input-section textarea {
+    padding: 8px 12px;
+    border-radius: 10px;
+    border: none;
+    outline: none;
+    font-size: 0.95rem;
+    background: #222244;
+    color: #eee;
+    box-shadow: inset 0 0 6px #7050ffaa;
+  }
+  .input-section textarea {
+    resize: vertical;
+    min-height: 80px;
+  }
+  .input-section button {
+    align-self: flex-start;
+    background: #7050ff;
+    color: white;
+    border: none;
+    border-radius: 14px;
+    padding: 10px 22px;
+    font-weight: 700;
+    cursor: pointer;
+    user-select: none;
+    transition: background 0.3s;
+  }
+  .input-section button:hover {
+    background: #512ecc;
+  }
+
+  /* 匯入區 */
+  .import-section {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .import-section input[type="file"] {
+    cursor: pointer;
+  }
+  .import-section button {
+    background: #7050ff;
+    border: none;
+    border-radius: 14px;
+    padding: 10px 22px;
+    font-weight: 700;
+    color: white;
+    cursor: pointer;
+    user-select: none;
+    transition: background 0.3s;
+    width: fit-content;
+  }
+  .import-section button:hover {
+    background: #512ecc;
+  }
+
+  /* AI 建議區 */
+  .ai-suggestions {
+    background: #2a2a5a;
+    border-radius: 12px;
+    padding: 12px;
+    box-shadow: 0 0 8px #7050ff88;
+    max-height: 150px;
+    overflow-y: auto;
+    color: #eee;
+  }
+  .ai-suggestions h4 {
+    margin: 0 0 8px 0;
+    font-weight: 700;
+    font-size: 1.1rem;
+  }
+  .ai-suggestions ul {
+    padding-left: 18px;
+    margin: 0;
+  }
+  .ai-suggestions li {
+    cursor: pointer;
+    margin-bottom: 6px;
+    user-select: none;
+  }
+  .ai-suggestions li:hover {
+    text-decoration: underline;
+  }
+
+  /* Chart區 */
+  #chartContainer {
+    background: #2a2a5a;
+    border-radius: 12px;
+    padding: 12px;
+    box-shadow: 0 0 8px #7050ff88;
+    color: #eee;
+  }
+
+  /* Scrollbar for results and AI suggestions */
+  #results::-webkit-scrollbar,
+  .ai-suggestions::-webkit-scrollbar {
+    width: 8px;
+  }
+  #results::-webkit-scrollbar-thumb,
+  .ai-suggestions::-webkit-scrollbar-thumb {
+    background-color: #7050ff88;
+    border-radius: 10px;
+  }
+
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">NovaSeek 後台管理</div>
+  <button id="authButton" title="登入/登出">登入</button>
+  <div id="authPopup" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="authTitle"></div>
+</header>
+
+<div class="container">
+
+  <div class="left-panel">
+
+    <div class="search-box">
+      <input type="text" id="searchInput" placeholder="搜尋關鍵字..." autocomplete="off" />
+      <button id="searchBtn" title="搜尋">搜尋</button>
+    </div>
+
+    <div id="results"></div>
+
+    <div id="chartContainer">
+      <canvas id="searchChart" width="400" height="150"></canvas>
+    </div>
+
+  </div>
+
+  <div class="right-panel">
+
+    <section class="input-section">
+      <h3>新增單筆資料</h3>
+      <input type="text" id="newTitle" placeholder="標題" />
+      <textarea id="newDescription" placeholder="描述"></textarea>
+      <input type="text" id="newImageUrl" placeholder="圖片網址 (選填)" />
+      <button id="addItemBtn">新增</button>
+    </section>
+
+    <section class="import-section">
+      <h3>匯入 JSON 批次資料</h3>
+      <input type="file" id="jsonFileInput" accept=".json" />
+      <button id="importBtn">匯入</button>
+    </section>
+
+    <section class="ai-suggestions">
+      <h4>AI 建議關鍵字</h4>
+      <ul id="aiSuggestionsList"></ul>
+    </section>
+
+  </div>
+
+</div>
+
+<!-- Firebase SDK -->
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.3.0/firebase-app.js";
+  import {
+    getAuth,
+    onAuthStateChanged,
+    signInWithEmailAndPassword,
+    signOut
+  } from "https://www.gstatic.com/firebasejs/10.3.0/firebase-auth.js";
+  import {
+    getFirestore,
+    collection,
+    getDocs,
+    addDoc,
+    serverTimestamp
+  } from "https://www.gstatic.com/firebasejs/10.3.0/firebase-firestore.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyA7K4x1Di_xUaVt7MF08LfumJxc10dqa3c",
+    authDomain: "sample-firebase-ai-app-df21b.firebaseapp.com",
+    projectId: "sample-firebase-ai-app-df21b",
+    storageBucket: "sample-firebase-ai-app-df21b.firebasestorage.app",
+    messagingSenderId: "762970139210",
+    appId: "1:762970139210:web:149e9ab5a484cd4b3"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+  const db = getFirestore(app);
+
+  const ALLOWED_EMAIL = "amadnwsaw@gmail.com";
+
+  // DOM
+  const authButton = document.getElementById("authButton");
+  const authPopup = document.getElementById("authPopup");
+  const searchInput = document.getElementById("searchInput");
+  const searchBtn = document.getElementById("searchBtn");
+  const resultsDiv = document.getElementById("results");
+  const addItemBtn = document.getElementById("addItemBtn");
+  const newTitle = document.getElementById("newTitle");
+  const newDescription = document.getElementById("newDescription");
+  const newImageUrl = document.getElementById("newImageUrl");
+  const jsonFileInput = document.getElementById("jsonFileInput");
+  const importBtn = document.getElementById("importBtn");
+  const aiSuggestionsList = document.getElementById("aiSuggestionsList");
+  const chartCtx = document.getElementById("searchChart").getContext("2d");
+
+  let user = null;
+  let searchChart = null;
+
+  // Auth Button click
+  authButton.addEventListener("click", () => {
+    if (user) {
+      signOut(auth);
+    } else {
+      openAuthPopup();
+    }
+  });
+
+  // Open Login Popup
+  function openAuthPopup() {
+    authPopup.classList.add("active");
+    authPopup.innerHTML = `
+      <div><strong id="authTitle">登入 NovaSeek 後台</strong></div>
+      <input type="email" id="loginEmail" placeholder="Email" autocomplete="username" />
+      <input type="password" id="loginPassword" placeholder="密碼" autocomplete="current-password" />
+      <button id="loginBtn">登入</button>
+      <small>只能使用指定帳號登入</small>
+    `;
+    document.getElementById("loginBtn").addEventListener("click", login);
+  }
+
+  // Close Popup
+  function closeAuthPopup() {
+    authPopup.classList.remove("active");
+  }
+
+  // Login
+  async function login() {
+    const email = document.getElementById("loginEmail").value.trim();
+    const password = document.getElementById("loginPassword").value;
+    if (email !== ALLOWED_EMAIL) {
+      alert("此帳號無權登入");
+      return;
+    }
+    if (!email || !password) {
+      alert("請輸入完整帳密");
+      return;
+    }
+    try {
+      const userCredential = await signInWithEmailAndPassword(auth, email, password);
+      user = userCredential.user;
+      if (user.email !== ALLOWED_EMAIL) {
+        alert("此帳號無權登入");
+        await signOut(auth);
+        user = null;
+        return;
+      }
+      closeAuthPopup();
+      updateAuthButton();
+      alert("登入成功");
+      loadSearchStats();
+    } catch (error) {
+      alert("登入失敗: " + error.message);
+    }
+  }
+
+  // Auth state changed
+  onAuthStateChanged(auth, (u) => {
+    user = u;
+    if (user) {
+      if (user.email !== ALLOWED_EMAIL) {
+        signOut(auth);
+        user = null;
+        alert("此帳號無權登入");
+      } else {
+        updateAuthButton();
+        closeAuthPopup();
+        loadSearchStats();
+      }
+    } else {
+      updateAuthButton();
+      clearData();
+    }
+  });
+
+  // Update auth button text
+  function updateAuthButton() {
+    if (user) {
+      authButton.textContent = user.email[0].toUpperCase();
+      authButton.title = `登出 (${user.email})`;
+    } else {
+      authButton.textContent = "登入";
+      authButton.title = "點擊登入";
+    }
+  }
+
+  // 搜尋功能
+  searchBtn.addEventListener("click", () => performSearch(searchInput.value));
+  searchInput.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") performSearch(searchInput.value);
+  });
+
+  async function performSearch(keyword) {
+    resultsDiv.innerHTML = "<p>搜尋中...</p>";
+    if (!keyword.trim()) {
+      resultsDiv.innerHTML = "<p>請輸入關鍵字</p>";
+      return;
+    }
+    try {
+      const itemsCol = collection(db, "items");
+      const snapshot = await getDocs(itemsCol);
+      const results = [];
+      snapshot.forEach(doc => {
+        const data = doc.data();
+        if (
+          (data.title && data.title.includes(keyword)) ||
+          (data.description && data.description.includes(keyword))
+        ) {
+          results.push(data);
+        }
+      });
+      if (results.length === 0) {
+        resultsDiv.innerHTML = "<p>找不到結果</p>";
+        return;
+      }
+      resultsDiv.innerHTML = results.map(item => `
+        <div class="item">
+          <h3>${item.title}</h3>
+          <p>${item.description}</p>
+          ${item.image ? `<img src="${item.image}" alt="${item.title}" style="max-width:100%;border-radius:8px;">` : ""}
+        </div>
+      `).join("");
+
+      // 儲存搜尋紀錄
+      if (user) {
+        await addDoc(collection(db, "searchLogs"), {
+          keyword,
+          user: user.email,
+          time: serverTimestamp()
+        });
+        loadSearchStats();
+      }
+
+      // 顯示 AI 建議
+      showAISuggestions(keyword);
+
+    } catch (err) {
+      resultsDiv.innerHTML = `<p>錯誤：${err.message}</p>`;
+    }
+  }
+
+  // 簡易 AI 建議範例 (可以改成你想要的 AI API 串接)
+  function showAISuggestions(keyword) {
+    aiSuggestionsList.innerHTML = "";
+    if (!keyword.trim()) return;
+    const suggestions = [
+      keyword + " 相關",
+      keyword + " 使用教學",
+      keyword + " 評測",
+      keyword + " 優缺點",
+      keyword + " 購買指南"
+    ];
+    suggestions.forEach(s => {
+      const li = document.createElement("li");
+      li.textContent = s;
+      li.addEventListener("click", () => {
+        searchInput.value = s;
+        performSearch(s);
+      });
+      aiSuggestionsList.appendChild(li);
+    });
+  }
+
+  // 新增單筆資料
+  addItemBtn.addEventListener("click", async () => {
+    if (!user) {
+      alert("請先登入");
+      return;
+    }
+    const title = newTitle.value.trim();
+    const description = newDescription.value.trim();
+    const image = newImageUrl.value.trim();
+    if (!title || !description) {
+      alert("標題與描述為必填");
+      return;
+    }
+    try {
+      await addDoc(collection(db, "items"), {
+        title,
+        description,
+        image: image || null,
+        createdAt: serverTimestamp()
+      });
+      alert("新增成功");
+      newTitle.value = "";
+      newDescription.value = "";
+      newImageUrl.value = "";
+    } catch (error) {
+      alert("新增失敗: " + error.message);
+    }
+  });
+
+  // 匯入 JSON 批次資料
+  importBtn.addEventListener("click", async () => {
+    if (!user) {
+      alert("請先登入");
+      return;
+    }
+    const file = jsonFileInput.files[0];
+    if (!file) {
+      alert("請選擇 JSON 檔案");
+      return;
+    }
+    try {
+      const text = await file.text();
+      const data = JSON.parse(text);
+      if (!Array.isArray(data)) {
+        alert("JSON 格式錯誤，應該為陣列");
+        return;
+      }
+      let successCount = 0;
+      for (const item of data) {
+        if (item.title && item.description) {
+          await addDoc(collection(db, "items"), {
+            title: item.title,
+            description: item.description,
+            image: item.image || null,
+            createdAt: serverTimestamp()
+          });
+          successCount++;
+        }
+      }
+      alert(`匯入成功，共新增 ${successCount} 筆資料`);
+      jsonFileInput.value = "";
+    } catch (error) {
+      alert("匯入失敗: " + error.message);
+    }
+  });
+
+  // 清空資料與圖表
+  function clearData() {
+    resultsDiv.innerHTML = "<p>請先登入後開始搜尋</p>";
+    aiSuggestionsList.innerHTML = "";
+    if (searchChart) {
+      searchChart.destroy();
+      searchChart = null;
+    }
+  }
+
+  // 載入搜尋紀錄統計
+  async function loadSearchStats() {
+    if (!user) return;
+    try {
+      const logsCol = collection(db, "searchLogs");
+      const snapshot = await getDocs(logsCol);
+      const counts = {};
+      snapshot.forEach(doc => {
+        const data = doc.data();
+        if (data.keyword) {
+          counts[data.keyword] = (counts[data.keyword] || 0) + 1;
+        }
+      });
+      const labels = Object.keys(counts).slice(0, 10);
+      const data = labels.map(l => counts[l]);
+      if (searchChart) searchChart.destroy();
+      searchChart = new Chart(chartCtx, {
+        type: "bar",
+        data: {
+          labels,
+          datasets: [{
+            label: "搜尋次數",
+            data,
+            backgroundColor: "#7050ffcc",
+            borderRadius: 6
+          }]
+        },
+        options: {
+          responsive: true,
+          scales: {
+            y: { beginAtZero: true, ticks: { stepSize: 1 } }
+          },
+          plugins: {
+            legend: { display: false }
+          }
+        }
+      });
+    } catch (error) {
+      console.error("載入搜尋統計失敗:", error);
+    }
+  }
+
+  // 初始狀態
+  updateAuthButton();
+  clearData();
+
+</script>
+
+</body>
+</html>
+
